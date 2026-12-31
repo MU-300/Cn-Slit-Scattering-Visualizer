@@ -36,8 +36,8 @@ Each tool is a single self-contained HTML file with no external library dependen
 
 | File Name | Structure | What You Can Explore |
 | :--- | :--- | :--- |
-| **`cn_single_slit_visualizer.html`** | **1-Node (Spatial)** | Dynamic accumulation simulation of single-slit scattering across C₈ → C₁₆ → C₆₄. Observe how discrete steps converge toward a smooth sinc²-type diffraction profile as n increases. |
-| **`cn_chsh_bell_visualizer.html`** | **2-Node (Correlation)** | Synchronized plots of the correlation E(θ) and CHSH parameter S(θ), showing reference lines for the classical/1-node bound (**S = 2.0**) and the quantum bound (**S = 2√2 ≈ 2.828**) to visualize the violation region (S > 2) where phase coherence persists. |
+| **`cn_single_slit_visualizer.html`** | **1-Node (Spatial)** | [▶ Open Live Visualizer](https://mu-300.github.io/Cn-Slit-Scattering-Visualizer/cn_single_slit_visualizer.html) — Dynamic accumulation simulation of single-slit scattering across C₈ → C₁₆ → C₆₄. Observe how discrete steps converge toward a smooth sinc²-type diffraction profile as n increases. |
+| **`cn_chsh_bell_visualizer.html`** | **2-Node (Correlation)** | [▶ Open Live Visualizer](https://mu-300.github.io/Cn-Slit-Scattering-Visualizer/cn_chsh_bell_visualizer.html) — Synchronized plots of the correlation E(θ) and CHSH parameter S(θ), showing reference lines for the classical/1-node bound (**S = 2.0**) and the quantum bound (**S = 2√2 ≈ 2.828**) to visualize the violation region (S > 2) where phase coherence persists. |
 
 > **Note on C₈ Steps:** The coarse steps and slight peak reductions shown at C₈ and C₁₆ are **not** claims that such steps are directly observable in standard laboratory experiments. Experimental apparatuses capture the smooth output corresponding to the high gear-ratio limit (C₆₄ and beyond). These tools illustrate **how finite discrete frames converge toward smooth continuous curves (sinc² and S = 2√2)**.
 
