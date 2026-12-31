@@ -37,8 +37,8 @@ The validity of this framework is evaluated solely by its discrete algebraic con
 
 | ファイル名 | 構造 | 確認できる内容 |
 | :--- | :--- | :--- |
-| **`cn_single_slit_visualizer.html`** | **1ノード（空間側）** | 単スリット散乱の C₈ → C₁₆ → C₆₄ 動的蓄積シミュレーション。n を上げるにつれて離散的な段差が滑らかな sinc² 型の回折プロファイルへ収束する様子。 |
-| **`cn_chsh_bell_visualizer.html`** | **2ノード（相関側）** | 相関 E(θ) と CHSH 値 S(θ) の同期グラフ。古典／1ノード上限 **S = 2.0** と量子上限 **S = 2√2 ≈ 2.828** の基準線を明示し、位相コヒーレンスが生きている破れ領域（S > 2）を可視化。 |
+| **`cn_single_slit_visualizer.html`** | **1ノード（空間側）** | [▶ ブラウザで開く](https://mu-300.github.io/Cn-Slit-Scattering-Visualizer/cn_single_slit_visualizer.html) ／ 単スリット散乱の C₈ → C₁₆ → C₆₄ 動的蓄積シミュレーション。n を上げるにつれて離散的な段差が滑らかな sinc² 型の回折プロファイルへ収束する様子。 |
+| **`cn_chsh_bell_visualizer.html`** | **2ノード（相関側）** | [▶ ブラウザで開く](https://mu-300.github.io/Cn-Slit-Scattering-Visualizer/cn_chsh_bell_visualizer.html) ／ 相関 E(θ) と CHSH 値 S(θ) の同期グラフ。古典／1ノード上限 **S = 2.0** と量子上限 **S = 2√2 ≈ 2.828** の基準線を明示し、位相コヒーレンスが生きている破れ領域（S > 2）を可視化。 |
 > **補足（`C₈` の段差について）：** 本ツールで `C₈` や `C₁₆` の粗い段差やピーク低下をあえて表示しているのは、「現実の物理実験でその段差がそのまま観測できる」という主張ではありません。現実の実験装置が捉えているのは、高ギア比で細分化された極限（`C₆₄` 以上）に相当する滑らかな出力であり、本ツールでは**有限な離散フレームがいかにして滑らかな連続曲線（`sinc²` や `S = 2√2`）へ収束するかの過程**を視覚的に確認できます。
 
 ## 従来の波動光学との比較
