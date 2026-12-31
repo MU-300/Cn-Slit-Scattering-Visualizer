@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Single-Slit Scattering &amp; C_n Discrete Sampling Visualizer</title>
+  <!-- Tailwind CSS for clean, responsive scientific UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Scientific light theme & crisp Inter font */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Custom slider styling */
+    input[type="range"] {
+      accent-color: #d93848;
+    }
+    /* Smooth button focus & tap feedback */
+    button {
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center px-3 py-5 sm:px-6 sm:py-8">
+  <div class="w-full max-w-6xl space-y-5">
+
+    <!-- Header -->
+    <header class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold tracking-wider uppercase text-[#c0392b]">
+            Principal Ideal Cosmology / 単項イデアル宇宙論
+          </p>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+            Single-Slit Scattering &amp; Cₙ Discrete Sampling
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            単スリット（ひとつ穴）散乱における離散巡回フレーム Cₙ の段階的サンプリング蓄積と位相平均プロファイル
+          </p>
+        </div>
+
+        <!-- Live Readout Badges -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center shrink-0">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <div class="text-[10px] uppercase tracking-wide text-slate-500">Cyclic Cₙ</div>
+            <div id="readout-cn" class="text-sm sm:text-base font-bold text-slate-900">C₈</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <div class="text-[10px] uppercase tracking-wide text-slate-500">Step Angle</div>
+            <div id="readout-angle" class="text-sm sm:text-base font-bold text-slate-900">45.0°</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <div class="text-[10px] uppercase tracking-wide text-slate-500">Progress</div>
+            <div id="readout-progress" class="text-sm sm:text-base font-bold text-[#c0392b]">0 / 8</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <div class="text-[10px] uppercase tracking-wide text-slate-500">Dots / 点数</div>
+            <div id="readout-dots" class="text-sm sm:text-base font-bold text-slate-900">0</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Visuals: Side-by-side on desktop, stacked on mobile -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+      <!-- Left Canvas: Sampling Afterimage (7 cols on lg) -->
+      <section class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between mb-2 px-1">
+          <h2 id="title-afterimage" class="text-sm sm:text-base font-bold text-slate-800">
+            C₈ Sampling Afterimage (Step = 45.0°) [0/8]
+          </h2>
+          <span class="text-[11px] text-slate-500">x ∈ [-10.0, 10.0]</span>
+        </div>
+        <div class="relative w-full h-64 sm:h-80 rounded-xl overflow-hidden border border-slate-200 bg-white">
+          <canvas id="canvas-afterimage"></canvas>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2 px-1">
+          各離散位相ステップ φₖ = 2πk / n に従って赤い散乱点 (#d93848) がリアルタイムに降り積もります。
+        </p>
+      </section>
+
+      <!-- Right Canvas: Phase-Averaged Profile (5 cols on lg) -->
+      <section class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between mb-2 px-1">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800">
+            Phase-Averaged Profile / 位相平均プロファイル
+          </h2>
+          <span class="text-[11px] text-slate-500">I ∈ [0.0, 1.08]</span>
+        </div>
+        <div class="relative w-full h-64 sm:h-80 rounded-xl overflow-hidden border border-slate-200 bg-white">
+          <canvas id="canvas-profile"></canvas>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2 px-1">
+          蓄積平均強度 cur_prof = running_sum / max(running_sum) を滑らかに描画・塗りつぶします。
+        </p>
+      </section>
+    </main>
+
+    <!-- Controls Panel -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+
+        <!-- C_n Presets -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold text-slate-600">
+            Cyclic Symmetry Parameter / 巡回パラメータ Cₙ
+          </div>
+          <div id="cn-buttons" class="flex flex-wrap gap-2">
+            <!-- Buttons generated cleanly via JS or static markup -->
+            <button data-cn="4"   class="cn-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition cursor-pointer">C₄</button>
+            <button data-cn="8"   class="cn-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition cursor-pointer">C₈</button>
+            <button data-cn="16"  class="cn-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition cursor-pointer">C₁₆</button>
+            <button data-cn="32"  class="cn-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition cursor-pointer">C₃₂</button>
+            <button data-cn="64"  class="cn-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition cursor-pointer">C₆₄</button>
+            <button data-cn="128" class="cn-btn px-3.5 py-2 rounded-xl text-sm font-semibold border transition cursor-pointer">C₁₂₈</button>
+          </div>
+        </div>
+
+        <!-- Playback Controls -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold text-slate-600">
+            Playback / 再生操作
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-play" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#d93848] hover:bg-[#c0392b] text-white shadow-sm transition cursor-pointer">
+              Pause / 一時停止
+            </button>
+            <button id="btn-step" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer">
+              Step +1 / 1ステップ
+            </button>
+            <button id="btn-reset" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer">
+              Reset / リセット
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Speed Slider & Auto-Cycle Toggle -->
+      <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex-1 max-w-md">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">
+            <label for="speed-slider">Speed / 再生速度（ステップ間隔）</label>
+            <span id="speed-label" class="font-mono text-slate-800">250 ms</span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-500">
+            <span>Slow</span>
+            <input id="speed-slider" type="range" min="50" max="800" step="10" value="250" class="w-full cursor-pointer" />
+            <span>Fast</span>
+          </div>
+        </div>
+
+        <label class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer select-none hover:bg-slate-100 transition">
+          <input id="toggle-autocycle" type="checkbox" class="w-4 h-4 accent-[#d93848] rounded cursor-pointer" />
+          <span class="text-xs sm:text-sm font-medium text-slate-700">
+            Auto-cycle / 自動連続切替 (C₈ → C₁₆ → C₆₄)
+          </span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Physics Note -->
+    <footer class="text-center text-[11px] text-slate-500 pb-4">
+      Model: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">x ∈ [-10, 10] (800 pts)</code>,
+      <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">step_dx = 2π / n</code>,
+      <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">sinc(0.35·x_quant)² · (1 + 0.18·cos(0.45·n·x + φ))</code>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      // ==========================================
+      // 1. Physics / Math Constants (Exact Match)
+      // ==========================================
+      const X_MIN = -10.0;
+      const X_MAX = 10.0;
+      const N_X = 800;
+      const MAX_DOTS_TARGET = 12000; // Total accumulated dots per complete C_n cycle
+      const AUTO_CYCLE_SEQUENCE = [8, 16, 64];
+
+      // Precompute x grid: 800 points from -10.0 to 10.0
+      const xGrid = new Float64Array(N_X);
+      const dxGrid = (X_MAX - X_MIN) / (N_X - 1);
+      for (let i = 0; i < N_X; i++) {
+        xGrid[i] = X_MIN + i * dxGrid;
+      }
+
+      // Normalized sinc(u) = sin(pi * u) / (pi * u), 1 if u == 0
+      function sinc(u) {
+        if (Math.abs(u) < 1e-12) return 1.0;
+        const pu = Math.PI * u;
+        return Math.sin(pu) / pu;
+      }
+
+      // Convert integer n to Unicode subscript string for crisp academic labels
+      const SUBSCRIPTS = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉' };
+      function toSub(num) {
+        return String(num).split('').map(ch => SUBSCRIPTS[ch] || ch).join('');
+      }
+
+      // ==========================================
+      // 2. State Management
+      // ==========================================
+      let currentCn = 8;
+      let currentStep = 0;       // k completed so far (0 .. currentCn)
+      let isPlaying = true;
+      let stepIntervalMs = 250;  // controlled by slider (50ms fast .. 800ms slow)
+      let autoCycle = false;
+      let autoCycleWaitTimer = 0;
+      const AUTO_CYCLE_HOLD_MS = 1400; // Brief pause on completed profile before switching
+
+      let runningSum = new Float64Array(N_X);
+      let curProf = new Float64Array(N_X);
+      let cdf = new Float64Array(N_X); // Cumulative distribution for fast inverse-transform sampling
+
+      // Store scattered dots (x in [-10,10], y in [0,1]) for lossless redraw on resize
+      let dotX = [];
+      let dotY = [];
+      let lastTimestamp = 0;
+      let elapsedSinceStep = 0;
+
+      // ==========================================
+      // 3. DOM References
+      // ==========================================
+      const canvasAfter = document.getElementById('canvas-afterimage');
+      const ctxAfter = canvasAfter.getContext('2d');
+      const canvasProf = document.getElementById('canvas-profile');
+      const ctxProf = canvasProf.getContext('2d');
+
+      const readoutCn = document.getElementById('readout-cn');
+      const readoutAngle = document.getElementById('readout-angle');
+      const readoutProgress = document.getElementById('readout-progress');
+      const readoutDots = document.getElementById('readout-dots');
+      const titleAfterimage = document.getElementById('title-afterimage');
+
+      const btnPlay = document.getElementById('btn-play');
+      const btnStep = document.getElementById('btn-step');
+      const btnReset = document.getElementById('btn-reset');
+      const speedSlider = document.getElementById('speed-slider');
+      const speedLabel = document.getElementById('speed-label');
+      const toggleAutoCycle = document.getElementById('toggle-autocycle');
+      const cnButtons = Array.from(document.querySelectorAll('.cn-btn'));
+
+      // ==========================================
+      // 4. Simulation Logic
+      // ==========================================
+      function updateCnButtonStyles() {
+        cnButtons.forEach(btn => {
+          const val = parseInt(btn.dataset.cn, 10);
+          if (val === currentCn) {
+            btn.className = 'cn-btn px-3.5 py-2 rounded-xl text-sm font-semibold border border-[#d93848] bg-[#d93848] text-white shadow-sm transition cursor-pointer';
+          } else {
+            btn.className = 'cn-btn px-3.5 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer';
+          }
+        });
+      }
+
+      function updateReadouts() {
+        const cnText = `C${toSub(currentCn)}`;
+        const stepDeg = (360.0 / currentCn).toFixed(1);
+        readoutCn.textContent = cnText;
+        readoutAngle.textContent = `${stepDeg}°`;
+        readoutProgress.textContent = `${currentStep} / ${currentCn}`;
+        readoutDots.textContent = dotX.length.toLocaleString();
+        titleAfterimage.textContent = `${cnText} Sampling Afterimage (Step = ${stepDeg}°) [${currentStep}/${currentCn}]`;
+      }
+
+      function resetSimulation(newCn = currentCn) {
+        currentCn = newCn;
+        currentStep = 0;
+        runningSum.fill(0);
+        curProf.fill(0);
+        cdf.fill(0);
+        dotX = [];
+        dotY = [];
+        elapsedSinceStep = 0;
+        autoCycleWaitTimer = 0;
+
+        updateCnButtonStyles();
+        updateReadouts();
+        renderAll();
+      }
+
+      function sampleIndexFromCDF() {
+        const r = Math.random();
+        let lo = 0;
+        let hi = N_X - 1;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (cdf[mid] < r) {
+            lo = mid + 1;
+          } else {
+            hi = mid;
+          }
+        }
+        return lo;
+      }
+
+      function advanceOneStep() {
+        if (currentStep >= currentCn) {
+          return false;
+        }
+
+        const k = currentStep;
+        const n = currentCn;
+        const phi = (2.0 * Math.PI * k) / n;
+        const stepDx = (2.0 * Math.PI) / n;
+        const qUnit = stepDx * 0.55;
+        const cosPhi = Math.cos(phi);
+
+        let maxVal = 0.0;
+        for (let i = 0; i < N_X; i++) {
+          const x = xGrid[i];
+          const xQuant = Math.round((x + stepDx * cosPhi) / qUnit) * qUnit;
+          const s = sinc(xQuant * 0.35);
+          const base = s * s;
+          const mod = 1.0 + 0.18 * Math.cos(n * 0.45 * x + phi);
+          runningSum[i] += base * mod;
+          if (runningSum[i] > maxVal) {
+            maxVal = runningSum[i];
+          }
+        }
+
+        // Normalize profile and build CDF for sampling dots
+        let sumProf = 0.0;
+        const invMax = maxVal > 0 ? 1.0 / maxVal : 0.0;
+        for (let i = 0; i < N_X; i++) {
+          const v = runningSum[i] * invMax;
+          curProf[i] = v;
+          sumProf += v;
+        }
+
+        let acc = 0.0;
+        const invSum = sumProf > 0 ? 1.0 / sumProf : 0.0;
+        for (let i = 0; i < N_X; i++) {
+          acc += curProf[i] * invSum;
+          cdf[i] = acc;
+        }
+        cdf[N_X - 1] = 1.0;
+
+        // Add proportional dots for this step
+        const dotsThisStep = Math.max(40, Math.round(MAX_DOTS_TARGET / n));
+        for (let d = 0; d < dotsThisStep; d++) {
+          const idx = sampleIndexFromCDF();
+          // Tiny sub-grid jitter keeps dense bands natural
+          const xVal = xGrid[idx] + (Math.random() - 0.5) * dxGrid;
+          const yVal = Math.random();
+          dotX.push(xVal);
+          dotY.push(yVal);
+        }
+
+        currentStep++;
+        updateReadouts();
+        renderAll();
+        return true;
+      }
+
+      // ==========================================
+      // 5. Responsive Canvas Sizing & Rendering
+      // ==========================================
+      function resizeCanvasToDisplaySize(canvas, ctx) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.max(1, Math.floor(rect.width * dpr));
+        const targetH = Math.max(1, Math.floor(rect.height * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { width: rect.width, height: rect.height };
+      }
+
+      function renderAfterimage() {
+        const { width, height } = resizeCanvasToDisplaySize(canvasAfter, ctxAfter);
+        ctxAfter.clearRect(0, 0, width, height);
+
+        const padL = 18;
+        const padR = 18;
+        const padT = 12;
+        const padB = 34;
+        const plotW = Math.max(10, width - padL - padR);
+        const plotH = Math.max(10, height - padT - padB);
+
+        // Plot border
+        ctxAfter.strokeStyle = '#e2e8f0';
+        ctxAfter.lineWidth = 1;
+        ctxAfter.strokeRect(padL, padT, plotW, plotH);
+
+        // Subtle vertical ticks & x-axis labels
+        const ticks = [-10, -7.5, -5, -2.5, 0, 2.5, 5, 7.5, 10];
+        ctxAfter.font = '11px Inter, sans-serif';
+        ctxAfter.textAlign = 'center';
+        ctxAfter.textBaseline = 'top';
+
+        for (const t of ticks) {
+          const px = padL + ((t - X_MIN) / (X_MAX - X_MIN)) * plotW;
+          ctxAfter.strokeStyle = t === 0 ? '#e2e8f0' : '#f1f5f9';
+          ctxAfter.beginPath();
+          ctxAfter.moveTo(px, padT);
+          ctxAfter.lineTo(px, padT + plotH);
+          ctxAfter.stroke();
+
+          ctxAfter.fillStyle = '#64748b';
+          ctxAfter.fillText(t.toFixed(1), px, padT + plotH + 6);
+        }
+
+        // Axis title
+        ctxAfter.fillStyle = '#475569';
+        ctxAfter.font = '11px Inter, sans-serif';
+        ctxAfter.fillText('Screen Position x', padL + plotW / 2, padT + plotH + 20);
+
+        // Draw accumulated semi-transparent red dots (#d93848)
+        ctxAfter.fillStyle = 'rgba(217, 56, 72, 0.35)';
+        const dotSize = width < 420 ? 1.8 : 2.0;
+        const invRangeX = plotW / (X_MAX - X_MIN);
+
+        ctxAfter.beginPath();
+        for (let i = 0; i < dotX.length; i++) {
+          const px = padL + (dotX[i] - X_MIN) * invRangeX;
+          const py = padT + dotY[i] * plotH;
+          ctxAfter.rect(px - dotSize * 0.5, py - dotSize * 0.5, dotSize, dotSize);
+        }
+        ctxAfter.fill();
+      }
+
+      function renderProfile() {
+        const { width, height } = resizeCanvasToDisplaySize(canvasProf, ctxProf);
+        ctxProf.clearRect(0, 0, width, height);
+
+        const padL = 38;
+        const padR = 16;
+        const padT = 12;
+        const padB = 34;
+        const plotW = Math.max(10, width - padL - padR);
+        const plotH = Math.max(10, height - padT - padB);
+        const Y_MAX = 1.08;
+
+        // Horizontal gridlines & y-axis labels
+        const yTicks = [0.0, 0.25, 0.5, 0.75, 1.0];
+        ctxProf.font = '10px Inter, sans-serif';
+        ctxProf.textAlign = 'right';
+        ctxProf.textBaseline = 'middle';
+
+        for (const yt of yTicks) {
+          const py = padT + plotH - (yt / Y_MAX) * plotH;
+          ctxProf.strokeStyle = '#e2e8f0';
+          ctxProf.lineWidth = 1;
+          ctxProf.beginPath();
+          ctxProf.moveTo(padL, py);
+          ctxProf.lineTo(padL + plotW, py);
+          ctxProf.stroke();
+
+          ctxProf.fillStyle = '#64748b';
+          ctxProf.fillText(yt.toFixed(2), padL - 6, py);
+        }
+
+        // Vertical gridlines & x-axis labels
+        const xTicks = [-10, -5, 0, 5, 10];
+        ctxProf.textAlign = 'center';
+        ctxProf.textBaseline = 'top';
+        for (const xt of xTicks) {
+          const px = padL + ((xt - X_MIN) / (X_MAX - X_MIN)) * plotW;
+          ctxProf.strokeStyle = '#f1f5f9';
+          ctxProf.beginPath();
+          ctxProf.moveTo(px, padT);
+          ctxProf.lineTo(px, padT + plotH);
+          ctxProf.stroke();
+
+          ctxProf.fillStyle = '#64748b';
+          ctxProf.fillText(xt.toFixed(1), px, padT + plotH + 6);
+        }
+
+        // Plot border
+        ctxProf.strokeStyle = '#cbd5e1';
+        ctxProf.lineWidth = 1;
+        ctxProf.strokeRect(padL, padT, plotW, plotH);
+
+        // Axis title
+        ctxProf.fillStyle = '#475569';
+        ctxProf.font = '11px Inter, sans-serif';
+        ctxProf.fillText('Screen Position x', padL + plotW / 2, padT + plotH + 20);
+
+        // Draw filled area + thin red curve (#c0392b) if at least 1 step completed
+        if (currentStep > 0) {
+          const baseY = padT + plotH;
+          ctxProf.beginPath();
+          ctxProf.moveTo(padL, baseY);
+          for (let i = 0; i < N_X; i++) {
+            const px = padL + (i / (N_X - 1)) * plotW;
+            const py = baseY - (curProf[i] / Y_MAX) * plotH;
+            ctxProf.lineTo(px, py);
+          }
+          ctxProf.lineTo(padL + plotW, baseY);
+          ctxProf.closePath();
+          ctxProf.fillStyle = 'rgba(217, 56, 72, 0.24)';
+          ctxProf.fill();
+
+          // Stroke line
+          ctxProf.beginPath();
+          for (let i = 0; i < N_X; i++) {
+            const px = padL + (i / (N_X - 1)) * plotW;
+            const py = baseY - (curProf[i] / Y_MAX) * plotH;
+            if (i === 0) ctxProf.moveTo(px, py);
+            else ctxProf.lineTo(px, py);
+          }
+          ctxProf.strokeStyle = '#c0392b';
+          ctxProf.lineWidth = 1.8;
+          ctxProf.stroke();
+        }
+      }
+
+      function renderAll() {
+        renderAfterimage();
+        renderProfile();
+      }
+
+      // ==========================================
+      // 6. Animation Loop
+      // ==========================================
+      function animate(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = timestamp - lastTimestamp;
+        lastTimestamp = timestamp;
+
+        if (isPlaying) {
+          if (currentStep < currentCn) {
+            elapsedSinceStep += dt;
+            // For higher C_n, allow multiple quick steps if frame interval is very short
+            const effectiveInterval = currentCn >= 64
+              ? Math.max(16, stepIntervalMs * 0.25)
+              : currentCn >= 32
+                ? Math.max(25, stepIntervalMs * 0.5)
+                : stepIntervalMs;
+
+            if (elapsedSinceStep >= effectiveInterval) {
+              elapsedSinceStep = 0;
+              advanceOneStep();
+            }
+          } else if (autoCycle) {
+            autoCycleWaitTimer += dt;
+            if (autoCycleWaitTimer >= AUTO_CYCLE_HOLD_MS) {
+              const curIdx = AUTO_CYCLE_SEQUENCE.indexOf(currentCn);
+              const nextCn = AUTO_CYCLE_SEQUENCE[(curIdx + 1) % AUTO_CYCLE_SEQUENCE.length];
+              resetSimulation(nextCn);
+            }
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // ==========================================
+      // 7. Event Listeners
+      // ==========================================
+      cnButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = parseInt(btn.dataset.cn, 10);
+          resetSimulation(val);
+        });
+      });
+
+      btnPlay.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        btnPlay.textContent = isPlaying ? 'Pause / 一時停止' : 'Play / 再生';
+        if (isPlaying && currentStep >= currentCn && !autoCycle) {
+          resetSimulation(currentCn);
+        }
+      });
+
+      btnStep.addEventListener('click', () => {
+        isPlaying = false;
+        btnPlay.textContent = 'Play / 再生';
+        if (currentStep >= currentCn) {
+          resetSimulation(currentCn);
+        }
+        advanceOneStep();
+      });
+
+      btnReset.addEventListener('click', () => {
+        resetSimulation(currentCn);
+      });
+
+      speedSlider.addEventListener('input', () => {
+        // Invert mapping: slider left = 800ms (slow), slider right = 50ms (fast)
+        const val = parseInt(speedSlider.value, 10);
+        stepIntervalMs = 850 - val;
+        speedLabel.textContent = `${stepIntervalMs} ms`;
+      });
+
+      toggleAutoCycle.addEventListener('change', () => {
+        autoCycle = toggleAutoCycle.checked;
+        autoCycleWaitTimer = 0;
+        if (autoCycle && currentStep >= currentCn && !isPlaying) {
+          isPlaying = true;
+          btnPlay.textContent = 'Pause / 一時停止';
+        }
+      });
+
+      window.addEventListener('resize', renderAll);
+
+      // Initialize slider label to match default value
+      speedSlider.value = 850 - stepIntervalMs;
+      speedLabel.textContent = `${stepIntervalMs} ms`;
+
+      // Start on window load
+      window.addEventListener('load', () => {
+        resetSimulation(8);
+        advanceOneStep(); // Immediately show frame 1 so it feels alive
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
