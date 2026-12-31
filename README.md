@@ -1,5 +1,30 @@
+**[日本語版 (Japanese) README_jp.md](./README_jp.md)**
 # Cn-Slit-Scattering-Visualizer
 
+* **Author:** Moriaki Mizuno (`MU-300`)
+* **Framework:** Principal Ideal Cosmology
+* [![License: CC0-1.0](https://img.shields.io/badge/License-CC0_1.0-lightgrey.svg)](http://creativecommons.org/publicdomain/zero/1.0/)
+* **Disclaimer (No Warranty):**  
+> This work is provided **"AS IS"**, without warranty of any kind, express or implied, under CC0 1.0 Universal. The author assumes no liability for any damages or consequences arising from the use of this theoretical framework, documents, or simulation code.
+
+## Scope & Axiomatic Boundaries
+
+> **Axiomatic Foundation:**  
+> This repository operates strictly within the metric-free framework of **Principal Ideal Cosmology**, anchored by the dual Zero Seat ($P_1 + P_2 + 0 = 1 + 0$, $P_1 P_2 = 0$) and discrete cyclic frame rates $C_n$. See [Scope & Axiomatic Boundaries (0. Axiom of the Zero Seat)](https://github.com/MU-300/MU-300/blob/main/README.md) for full definitions.
+
+### 1. Axiom of Dimensionlessness & Metric-Free Formulation
+All algebraic operations in this framework—specifically cyclic frame-rate rotation ($C_n$) and orthogonal projection ($P_1 + P_2 = 1, \; P_1 P_2 = 0$)—are strictly defined over **dimensionless, metric-free algebraic structures**. This architecture does not incorporate external physical units (e.g., SI units such as meters, seconds, kilograms, or joules), continuous spacetime metrics, or empirical dimensional constants.
+
+### 2. Post-Hoc Nature of Physical Scales
+Dimensional quantities (length, time, mass, energy) are neither axioms nor derived outputs of this model. Rather, physical scales are *post-hoc* interpretive labels assigned only when an external observer introduces a reference yardstick. Consequently, quantitative fitting to dimensional experimental values is explicitly **out of scope**.
+
+### 3. Criteria for Structural & Topological Evaluation
+The validity of this framework is evaluated solely by its discrete algebraic consistency and structural invariants across scales:
+* **Symmetry Condensation & Degeneracy:** Allowed branching counts, principal ideal ($P_1$) condensation ratios, and root-system partitions.
+* **Orthogonal Apoptosis & Phase Cancellation:** Elimination of redundant degrees of freedom into $P_2$ and discrete interference/cancellation patterns under $C_n$ sampling.
+* **Cross-Scale Isomorphism:** Self-similar structural correspondence across distinct physical and informational hierarchies without dimensional rescaling.
+
+---
 **単項イデアル宇宙論（Principal Ideal Cosmology）** に基づき、**離散巡回フレームレート（Cₙ）** と **直交射影（P₁ + P₂ = 1）** のもとで **単スリット（ひとつ穴）の散乱・回折** および **2ノード CHSH / ベル不等式の相関** がどのように立ち上がるかをブラウザ上で動的に確認する、スタンドアロン HTML5 Canvas 可視化リポジトリです。
 
 ## インタラクティブ可視化ツール
