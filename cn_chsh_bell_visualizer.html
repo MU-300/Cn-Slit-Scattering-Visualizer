@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHSH / Bell Inequality &amp; C_n Discrete Sampling Visualizer</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #d93848;
+      --accent-dark: #c0392b;
+      --accent-soft: rgba(217, 56, 72, 0.14);
+      --classical: #4f46e5;
+      --classical-soft: rgba(79, 70, 229, 0.08);
+      --quantum: #0d9488;
+      --quantum-soft: rgba(13, 148, 136, 0.10);
+      --violation-bg: rgba(217, 56, 72, 0.09);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Header */
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-dark);
+    }
+
+    h1 {
+      font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Readout badges */
+    .readouts {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(84px, auto));
+      gap: 8px;
+    }
+
+    .badge {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 6px 10px;
+      text-align: center;
+    }
+
+    .badge-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-subtle);
+      white-space: nowrap;
+    }
+
+    .badge-value {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      margin-top: 1px;
+    }
+
+    .badge-value.accent {
+      color: var(--accent-dark);
+    }
+
+    .badge-value.violate {
+      color: var(--accent-dark);
+    }
+
+    .badge-value.classical {
+      color: var(--classical);
+    }
+
+    .status-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .status-pill.violation {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border: 1px solid rgba(217, 56, 72, 0.35);
+    }
+
+    .status-pill.bound {
+      background: var(--classical-soft);
+      color: var(--classical);
+      border: 1px solid rgba(79, 70, 229, 0.3);
+    }
+
+    /* Main visual grid */
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .panel-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .panel-range {
+      font-size: 0.72rem;
+      color: var(--text-subtle);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .panel-note {
+      font-size: 0.72rem;
+      color: var(--text-subtle);
+      margin-top: 8px;
+    }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch-line {
+      display: inline-block;
+      width: 18px;
+      height: 0;
+      border-top: 2px solid var(--accent);
+    }
+
+    .swatch-line.dashed-indigo {
+      border-top: 2px dashed var(--classical);
+    }
+
+    .swatch-line.dashed-teal {
+      border-top: 2px dashed var(--quantum);
+    }
+
+    .swatch-line.ref-gray {
+      border-top: 1.5px solid #94a3b8;
+    }
+
+    .swatch-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Controls */
+    .controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.05s ease;
+      touch-action: manipulation;
+    }
+
+    button:hover {
+      background: var(--surface-alt);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.cn-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    button.primary:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+    }
+
+    .controls-bottom {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .slider-wrap {
+      flex: 1 1 260px;
+      max-width: 420px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.7rem;
+      color: var(--text-subtle);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-pill input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--text-subtle);
+      padding: 2px 8px 12px;
+      line-height: 1.55;
+    }
+
+    footer code {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 960px) {
+      .grid-main {
+        grid-template-columns: 1fr;
+      }
+      .readouts {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 10px;
+      }
+      .card {
+        padding: 12px 14px;
+      }
+      .canvas-wrap {
+        height: 250px;
+      }
+      .readouts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header class="card">
+      <div class="header-inner">
+        <div>
+          <div class="kicker">Principal Ideal Cosmology / 単項イデアル宇宙論</div>
+          <h1>CHSH / Bell Inequality &amp; Cₙ Discrete Sampling Visualizer</h1>
+          <div class="subtitle">
+            2ノード共有位相の相関 <strong>E(θ) = −cos(θ)</strong> と、CHSH値 <strong>S(θ) = |3E(θ) − E(3θ)|</strong> における古典限界（<strong>S = 2.0</strong>）・量子限界（<strong>S = 2√2 ≈ 2.828</strong>）
+          </div>
+        </div>
+
+        <div class="readouts">
+          <div class="badge">
+            <div class="badge-label">Cyclic Cₙ</div>
+            <div id="readout-cn" class="badge-value">C₈</div>
+          </div>
+          <div class="badge">
+            <div class="badge-label">Step Angle</div>
+            <div id="readout-step-deg" class="badge-value">45.0°</div>
+          </div>
+          <div class="badge">
+            <div class="badge-label">Progress</div>
+            <div id="readout-progress" class="badge-value accent">0 / 8</div>
+          </div>
+          <div class="badge">
+            <div class="badge-label">S_max</div>
+            <div id="readout-smax" class="badge-value">0.000</div>
+          </div>
+          <div class="badge">
+            <div class="badge-label">Status / 判定</div>
+            <div id="readout-status" class="status-pill bound">S ≤ 2.0</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Visual Panels -->
+    <main class="grid-main">
+      <!-- Left Panel: E(θ) Correlation -->
+      <section class="card">
+        <div class="panel-header">
+          <div id="title-corr" class="panel-title">Correlation E(θ) = −cos(θ)  [0/8]</div>
+          <div class="panel-range">θ ∈ [0°, 360°], E ∈ [−1, 1]</div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvas-corr"></canvas>
+        </div>
+        <div class="legend-inline">
+          <span class="legend-item"><span class="swatch-line ref-gray"></span>Continuous E(θ) = −cos(θ)</span>
+          <span class="legend-item"><span class="swatch-line"></span>Cₙ Discrete Sample</span>
+          <span class="legend-item"><span class="swatch-dot"></span>Alice–Bob Node Sample</span>
+        </div>
+        <p class="panel-note">
+          巡回群 Cₙ の離散ステップ Δφ = 360° / n ごとに位相平均された2ノード相関 E(θ) を蓄積表示します。
+        </p>
+      </section>
+
+      <!-- Right Panel: CHSH S(θ) -->
+      <section class="card">
+        <div class="panel-header">
+          <div id="title-chsh" class="panel-title">CHSH Parameter S(θ) = |3E(θ) − E(3θ)|</div>
+          <div class="panel-range">θ ∈ [0°, 180°], S ∈ [0, 3.1]</div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvas-chsh"></canvas>
+        </div>
+        <div class="legend-inline">
+          <span class="legend-item"><span class="swatch-line dashed-indigo"></span>Classical Bound / 古典限界 (S = 2.0)</span>
+          <span class="legend-item"><span class="swatch-line dashed-teal"></span>Quantum Bound / 量子限界 (S = 2√2 ≈ 2.828)</span>
+          <span class="legend-item"><span class="swatch-dot"></span>Cₙ Sampled S(θ)</span>
+        </div>
+        <p class="panel-note">
+          薄赤色の帯（2.0 &lt; S ≤ 2√2）がベル不等式の破れ領域です。最適角度 θ = 45°（および 135°）で S = 2√2 に到達します。
+        </p>
+      </section>
+    </main>
+
+    <!-- Controls Panel -->
+    <section class="card">
+      <div class="controls-top">
+        <div class="control-group">
+          <div class="control-label">Cyclic Symmetry Parameter / 巡回パラメータ Cₙ</div>
+          <div class="btn-row" id="cn-buttons">
+            <button class="cn-btn" data-cn="4">C₄</button>
+            <button class="cn-btn active" data-cn="8">C₈</button>
+            <button class="cn-btn" data-cn="16">C₁₆</button>
+            <button class="cn-btn" data-cn="32">C₃₂</button>
+            <button class="cn-btn" data-cn="64">C₆₄</button>
+            <button class="cn-btn" data-cn="128">C₁₂₈</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">Playback / 再生操作</div>
+          <div class="btn-row">
+            <button id="btn-play" class="primary">Pause / 一時停止</button>
+            <button id="btn-step">Step +1 / 1ステップ</button>
+            <button id="btn-reset">Reset / リセット</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-bottom">
+        <div class="slider-wrap">
+          <div class="slider-header">
+            <label for="speed-slider">Speed / 再生速度（ステップ間隔）</label>
+            <span id="speed-label">300 ms</span>
+          </div>
+          <div class="slider-row">
+            <span>Slow</span>
+            <input id="speed-slider" type="range" min="40" max="800" step="10" value="540" />
+            <span>Fast</span>
+          </div>
+        </div>
+
+        <label class="toggle-pill">
+          <input id="toggle-autocycle" type="checkbox" />
+          <span>Auto-Cycle / 自動連続切替 (C₈ → C₁₆ → C₆₄)</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Footer Note -->
+    <footer>
+      <strong>Note / 解説：</strong>
+      Single-node local assignments are bounded by <code>S ≤ 2.0</code> (classical/single-node ceiling / 単一ノード・古典限界).
+      Values in <code>2.0 &lt; S ≤ 2√2 ≈ 2.828</code> emerge from two-node shared phase correlation under orthogonal projection <code>P₁ + P₂ = 1</code>,
+      sampled discretely at cyclic steps <code>Δφ = 360° / n</code>.
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      // ==========================================
+      // 1. Constants & Helpers
+      // ==========================================
+      const CLASSICAL_BOUND = 2.0;
+      const QUANTUM_BOUND = 2.0 * Math.SQRT2; // ~2.828427
+      const S_PLOT_MAX = 3.1;
+      const AUTO_CYCLE_SEQ = [8, 16, 64];
+      const AUTO_CYCLE_HOLD_MS = 1600;
+
+      const SUBSCRIPTS = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉' };
+      function toSub(num) {
+        return String(num).split('').map(c => SUBSCRIPTS[c] || c).join('');
+      }
+
+      // Continuous two-node correlation E(theta) = -cos(theta)
+      function E_cont(thetaRad) {
+        return -Math.cos(thetaRad);
+      }
+
+      // Continuous CHSH parameter S(theta) = |3 E(theta) - E(3 theta)|
+      function S_cont(thetaRad) {
+        return Math.abs(3.0 * E_cont(thetaRad) - E_cont(3.0 * thetaRad));
+      }
+
+      // Phase-averaged discrete modulation representing finite C_n frame sampling
+      function E_discrete(thetaRad, n) {
+        // Quantize relative angle to nearest cyclic step Δφ = 2π / n,
+        // with small deterministic phase-averaging ripple that vanishes as n -> ∞
+        const step = (2.0 * Math.PI) / n;
+        const thetaQ = Math.round(thetaRad / step) * step;
+        const ripple = (0.14 / Math.sqrt(n)) * Math.sin(n * 0.5 * thetaRad);
+        const val = -Math.cos(thetaQ) + ripple;
+        return Math.max(-1.0, Math.min(1.0, val));
+      }
+
+      function S_discrete(thetaRad, n) {
+        return Math.abs(3.0 * E_discrete(thetaRad, n) - E_discrete(3.0 * thetaRad, n));
+      }
+
+      // ==========================================
+      // 2. Application State
+      // ==========================================
+      let currentCn = 8;
+      let currentStep = 0; // completed samples: 0 .. currentCn
+      let isPlaying = true;
+      let stepIntervalMs = 300;
+      let autoCycle = false;
+      let autoHoldTimer = 0;
+      let elapsedSinceStep = 0;
+      let lastTimestamp = 0;
+
+      // Accumulated discrete points
+      let corrSamples = []; // { deg, e } for 0..360
+      let chshSamples = []; // { deg, s } for 0..180
+      let sMaxObserved = 0.0;
+
+      // ==========================================
+      // 3. DOM References
+      // ==========================================
+      const canvasCorr = document.getElementById('canvas-corr');
+      const ctxCorr = canvasCorr.getContext('2d');
+      const canvasChsh = document.getElementById('canvas-chsh');
+      const ctxChsh = canvasChsh.getContext('2d');
+
+      const readoutCn = document.getElementById('readout-cn');
+      const readoutStepDeg = document.getElementById('readout-step-deg');
+      const readoutProgress = document.getElementById('readout-progress');
+      const readoutSmax = document.getElementById('readout-smax');
+      const readoutStatus = document.getElementById('readout-status');
+      const titleCorr = document.getElementById('title-corr');
+
+      const cnButtons = Array.from(document.querySelectorAll('.cn-btn'));
+      const btnPlay = document.getElementById('btn-play');
+      const btnStep = document.getElementById('btn-step');
+      const btnReset = document.getElementById('btn-reset');
+      const speedSlider = document.getElementById('speed-slider');
+      const speedLabel = document.getElementById('speed-label');
+      const toggleAutoCycle = document.getElementById('toggle-autocycle');
+
+      // ==========================================
+      // 4. State Updates
+      // ==========================================
+      function updateCnButtons() {
+        cnButtons.forEach(btn => {
+          const val = parseInt(btn.dataset.cn, 10);
+          btn.classList.toggle('active', val === currentCn);
+        });
+      }
+
+      function updateReadouts() {
+        const cnStr = `C${toSub(currentCn)}`;
+        const stepDeg = (360.0 / currentCn).toFixed(1);
+        readoutCn.textContent = cnStr;
+        readoutStepDeg.textContent = `${stepDeg}°`;
+        readoutProgress.textContent = `${currentStep} / ${currentCn}`;
+        readoutSmax.textContent = sMaxObserved.toFixed(3);
+        titleCorr.textContent = `${cnStr} Correlation E(θ) = −cos(θ)  [${currentStep}/${currentCn}]`;
+
+        if (sMaxObserved > CLASSICAL_BOUND) {
+          readoutSmax.className = 'badge-value violate';
+          readoutStatus.className = 'status-pill violation';
+          readoutStatus.textContent = 'Violation / 破れ';
+        } else {
+          readoutSmax.className = 'badge-value classical';
+          readoutStatus.className = 'status-pill bound';
+          readoutStatus.textContent = 'S ≤ 2.0';
+        }
+      }
+
+      function resetSimulation(newCn = currentCn) {
+        currentCn = newCn;
+        currentStep = 0;
+        corrSamples = [];
+        chshSamples = [];
+        sMaxObserved = 0.0;
+        elapsedSinceStep = 0;
+        autoHoldTimer = 0;
+        updateCnButtons();
+        updateReadouts();
+        renderAll();
+      }
+
+      function advanceOneStep() {
+        if (currentStep >= currentCn) {
+          return false;
+        }
+        const k = currentStep;
+        const deg = (360.0 * k) / currentCn;
+        const rad = (deg * Math.PI) / 180.0;
+
+        // Correlation E(θ) point across full 0°..360°
+        const eVal = E_discrete(rad, currentCn);
+        corrSamples.push({ deg, e: eVal });
+
+        // CHSH S(θ) point mapped into 0°..180° (using exact symmetric step angles)
+        // As k advances 0..n-1, evaluate θ = 180° * k / (n - 1) so the 0°..180° panel builds smoothly
+        const chshDeg = currentCn > 1 ? (180.0 * k) / (currentCn - 1) : 0.0;
+        const chshRad = (chshDeg * Math.PI) / 180.0;
+        const sVal = S_discrete(chshRad, currentCn);
+        chshSamples.push({ deg: chshDeg, s: sVal });
+
+        if (sVal > sMaxObserved) {
+          sMaxObserved = sVal;
+        }
+
+        currentStep++;
+        updateReadouts();
+        renderAll();
+        return true;
+      }
+
+      // ==========================================
+      // 5. Canvas Sizing & Drawing Helpers
+      // ==========================================
+      function resizeCanvas(canvas, ctx) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(rect.width * dpr));
+        const h = Math.max(1, Math.floor(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { width: rect.width, height: rect.height };
+      }
+
+      function renderCorrelation() {
+        const { width, height } = resizeCanvas(canvasCorr, ctxCorr);
+        ctxCorr.clearRect(0, 0, width, height);
+
+        const padL = 44, padR = 16, padT = 16, padB = 34;
+        const plotW = Math.max(10, width - padL - padR);
+        const plotH = Math.max(10, height - padT - padB);
+
+        const xOf = deg => padL + (deg / 360.0) * plotW;
+        const yOf = val => padT + ((1.0 - val) / 2.0) * plotH;
+
+        // Horizontal gridlines
+        const yTicks = [-1.0, -0.5, 0.0, 0.5, 1.0];
+        ctxCorr.font = '10px Inter, sans-serif';
+        ctxCorr.textAlign = 'right';
+        ctxCorr.textBaseline = 'middle';
+        for (const yt of yTicks) {
+          const py = yOf(yt);
+          ctxCorr.strokeStyle = yt === 0 ? '#cbd5e1' : '#f1f5f9';
+          ctxCorr.lineWidth = yt === 0 ? 1.2 : 1;
+          ctxCorr.beginPath();
+          ctxCorr.moveTo(padL, py);
+          ctxCorr.lineTo(padL + plotW, py);
+          ctxCorr.stroke();
+
+          ctxCorr.fillStyle = '#64748b';
+          ctxCorr.fillText(yt.toFixed(1), padL - 6, py);
+        }
+
+        // Vertical gridlines
+        const xTicks = [0, 45, 90, 135, 180, 225, 270, 315, 360];
+        ctxCorr.textAlign = 'center';
+        ctxCorr.textBaseline = 'top';
+        for (const xt of xTicks) {
+          const px = xOf(xt);
+          ctxCorr.strokeStyle = '#f1f5f9';
+          ctxCorr.lineWidth = 1;
+          ctxCorr.beginPath();
+          ctxCorr.moveTo(px, padT);
+          ctxCorr.lineTo(px, padT + plotH);
+          ctxCorr.stroke();
+
+          ctxCorr.fillStyle = '#64748b';
+          ctxCorr.fillText(`${xt}°`, px, padT + plotH + 6);
+        }
+
+        // Plot border
+        ctxCorr.strokeStyle = '#cbd5e1';
+        ctxCorr.lineWidth = 1;
+        ctxCorr.strokeRect(padL, padT, plotW, plotH);
+
+        // Axis label
+        ctxCorr.fillStyle = '#475569';
+        ctxCorr.font = '11px Inter, sans-serif';
+        ctxCorr.fillText('Relative Angle θ (deg)', padL + plotW / 2, padT + plotH + 20);
+
+        // Continuous reference curve E(θ) = -cos(θ)
+        ctxCorr.strokeStyle = '#94a3b8';
+        ctxCorr.lineWidth = 1.5;
+        ctxCorr.beginPath();
+        for (let d = 0; d <= 360; d += 2) {
+          const px = xOf(d);
+          const py = yOf(E_cont((d * Math.PI) / 180.0));
+          if (d === 0) ctxCorr.moveTo(px, py);
+          else ctxCorr.lineTo(px, py);
+        }
+        ctxCorr.stroke();
+
+        // Discrete C_n curve
+        if (corrSamples.length > 0) {
+          ctxCorr.strokeStyle = '#c0392b';
+          ctxCorr.lineWidth = 2;
+          ctxCorr.beginPath();
+          corrSamples.forEach((pt, idx) => {
+            const px = xOf(pt.deg);
+            const py = yOf(pt.e);
+            if (idx === 0) ctxCorr.moveTo(px, py);
+            else ctxCorr.lineTo(px, py);
+          });
+          ctxCorr.stroke();
+
+          // Markers (keep small for dense C_n)
+          const r = currentCn >= 64 ? 2.1 : currentCn >= 32 ? 2.8 : 3.8;
+          corrSamples.forEach((pt, idx) => {
+            const px = xOf(pt.deg);
+            const py = yOf(pt.e);
+            ctxCorr.beginPath();
+            ctxCorr.arc(px, py, idx === corrSamples.length - 1 ? r + 1.4 : r, 0, Math.PI * 2);
+            ctxCorr.fillStyle = idx === corrSamples.length - 1 ? '#991b1b' : '#d93848';
+            ctxCorr.fill();
+            if (currentCn <= 32 || idx === corrSamples.length - 1) {
+              ctxCorr.strokeStyle = '#ffffff';
+              ctxCorr.lineWidth = 1;
+              ctxCorr.stroke();
+            }
+          });
+        }
+      }
+
+      function renderCHSH() {
+        const { width, height } = resizeCanvas(canvasChsh, ctxChsh);
+        ctxChsh.clearRect(0, 0, width, height);
+
+        const padL = 42, padR = 16, padT = 16, padB = 34;
+        const plotW = Math.max(10, width - padL - padR);
+        const plotH = Math.max(10, height - padT - padB);
+
+        const xOf = deg => padL + (deg / 180.0) * plotW;
+        const yOf = val => padT + plotH - (val / S_PLOT_MAX) * plotH;
+
+        // Shade the Bell Violation Region (2.0 < S <= 2√2)
+        const yClassical = yOf(CLASSICAL_BOUND);
+        const yQuantum = yOf(QUANTUM_BOUND);
+        ctxChsh.fillStyle = 'rgba(217, 56, 72, 0.08)';
+        ctxChsh.fillRect(padL, yQuantum, plotW, yClassical - yQuantum);
+
+        // Violation region subtle label
+        ctxChsh.fillStyle = 'rgba(192, 57, 43, 0.72)';
+        ctxChsh.font = '600 10px Inter, sans-serif';
+        ctxChsh.textAlign = 'right';
+        ctxChsh.textBaseline = 'middle';
+        ctxChsh.fillText('Violation Region / 破れ領域', padL + plotW - 6, (yQuantum + yClassical) / 2);
+
+        // Horizontal gridlines
+        const yTicks = [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
+        ctxChsh.font = '10px Inter, sans-serif';
+        ctxChsh.textAlign = 'right';
+        ctxChsh.textBaseline = 'middle';
+        for (const yt of yTicks) {
+          const py = yOf(yt);
+          ctxChsh.strokeStyle = '#f1f5f9';
+          ctxChsh.lineWidth = 1;
+          ctxChsh.beginPath();
+          ctxChsh.moveTo(padL, py);
+          ctxChsh.lineTo(padL + plotW, py);
+          ctxChsh.stroke();
+
+          ctxChsh.fillStyle = yt === 2.0 ? '#4f46e5' : '#64748b';
+          ctxChsh.font = yt === 2.0 ? '700 10px Inter, sans-serif' : '10px Inter, sans-serif';
+          ctxChsh.fillText(yt.toFixed(1), padL - 6, py);
+        }
+
+        // Vertical gridlines
+        const xTicks = [0, 30, 45, 60, 90, 120, 135, 150, 180];
+        ctxChsh.textAlign = 'center';
+        ctxChsh.textBaseline = 'top';
+        for (const xt of xTicks) {
+          const px = xOf(xt);
+          const isOpt = xt === 45 || xt === 135;
+          ctxChsh.strokeStyle = isOpt ? 'rgba(13, 148, 136, 0.25)' : '#f1f5f9';
+          ctxChsh.lineWidth = 1;
+          ctxChsh.beginPath();
+          ctxChsh.moveTo(px, padT);
+          ctxChsh.lineTo(px, padT + plotH);
+          ctxChsh.stroke();
+
+          ctxChsh.fillStyle = isOpt ? '#0d9488' : '#64748b';
+          ctxChsh.font = isOpt ? '700 10px Inter, sans-serif' : '10px Inter, sans-serif';
+          ctxChsh.fillText(`${xt}°`, px, padT + plotH + 6);
+        }
+
+        // Plot border
+        ctxChsh.strokeStyle = '#cbd5e1';
+        ctxChsh.lineWidth = 1;
+        ctxChsh.strokeRect(padL, padT, plotW, plotH);
+
+        // Axis label
+        ctxChsh.fillStyle = '#475569';
+        ctxChsh.font = '11px Inter, sans-serif';
+        ctxChsh.fillText('Relative Angle θ (deg)', padL + plotW / 2, padT + plotH + 20);
+
+        // Prominent Classical Bound line: S = 2.0 (indigo dashed)
+        ctxChsh.save();
+        ctxChsh.setLineDash([6, 4]);
+        ctxChsh.strokeStyle = '#4f46e5';
+        ctxChsh.lineWidth = 2;
+        ctxChsh.beginPath();
+        ctxChsh.moveTo(padL, yClassical);
+        ctxChsh.lineTo(padL + plotW, yClassical);
+        ctxChsh.stroke();
+        ctxChsh.restore();
+
+        ctxChsh.fillStyle = '#4f46e5';
+        ctxChsh.font = '700 10px Inter, sans-serif';
+        ctxChsh.textAlign = 'left';
+        ctxChsh.textBaseline = 'top';
+        ctxChsh.fillText('Classical Bound / 古典限界 (S = 2.0)', padL + 6, yClassical + 4);
+
+        // Prominent Quantum Bound line: S = 2√2 ≈ 2.828 (teal dashed)
+        ctxChsh.save();
+        ctxChsh.setLineDash([6, 4]);
+        ctxChsh.strokeStyle = '#0d9488';
+        ctxChsh.lineWidth = 2;
+        ctxChsh.beginPath();
+        ctxChsh.moveTo(padL, yQuantum);
+        ctxChsh.lineTo(padL + plotW, yQuantum);
+        ctxChsh.stroke();
+        ctxChsh.restore();
+
+        ctxChsh.fillStyle = '#0d9488';
+        ctxChsh.font = '700 10px Inter, sans-serif';
+        ctxChsh.textAlign = 'left';
+        ctxChsh.textBaseline = 'bottom';
+        ctxChsh.fillText('Quantum / Tsirelson Bound / 量子限界 (S = 2√2 ≈ 2.828)', padL + 6, yQuantum - 3);
+
+        // Subtle continuous reference curve S(θ) = |3E(θ) - E(3θ)|
+        ctxChsh.strokeStyle = '#94a3b8';
+        ctxChsh.lineWidth = 1.5;
+        ctxChsh.beginPath();
+        for (let d = 0; d <= 180; d += 1) {
+          const px = xOf(d);
+          const py = yOf(S_cont((d * Math.PI) / 180.0));
+          if (d === 0) ctxChsh.moveTo(px, py);
+          else ctxChsh.lineTo(px, py);
+        }
+        ctxChsh.stroke();
+
+        // Discrete C_n sampled S(θ) curve
+        if (chshSamples.length > 0) {
+          ctxChsh.strokeStyle = '#c0392b';
+          ctxChsh.lineWidth = 2;
+          ctxChsh.beginPath();
+          chshSamples.forEach((pt, idx) => {
+            const px = xOf(pt.deg);
+            const py = yOf(pt.s);
+            if (idx === 0) ctxChsh.moveTo(px, py);
+            else ctxChsh.lineTo(px, py);
+          });
+          ctxChsh.stroke();
+
+          // Markers colored slightly brighter when exceeding S = 2.0
+          const r = currentCn >= 64 ? 2.1 : currentCn >= 32 ? 2.8 : 4.0;
+          chshSamples.forEach((pt, idx) => {
+            const px = xOf(pt.deg);
+            const py = yOf(pt.s);
+            const isViolation = pt.s > CLASSICAL_BOUND;
+            const isLast = idx === chshSamples.length - 1;
+            ctxChsh.beginPath();
+            ctxChsh.arc(px, py, isLast ? r + 1.5 : r, 0, Math.PI * 2);
+            ctxChsh.fillStyle = isViolation ? '#d93848' : '#4f46e5';
+            ctxChsh.fill();
+            if (currentCn <= 32 || isLast) {
+              ctxChsh.strokeStyle = '#ffffff';
+              ctxChsh.lineWidth = 1;
+              ctxChsh.stroke();
+            }
+          });
+        }
+      }
+
+      function renderAll() {
+        renderCorrelation();
+        renderCHSH();
+      }
+
+      // ==========================================
+      // 6. Animation Loop
+      // ==========================================
+      function animate(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = timestamp - lastTimestamp;
+        lastTimestamp = timestamp;
+
+        if (isPlaying) {
+          if (currentStep < currentCn) {
+            elapsedSinceStep += dt;
+            const effectiveInterval = currentCn >= 64
+              ? Math.max(16, stepIntervalMs * 0.22)
+              : currentCn >= 32
+                ? Math.max(25, stepIntervalMs * 0.45)
+                : stepIntervalMs;
+
+            if (elapsedSinceStep >= effectiveInterval) {
+              elapsedSinceStep = 0;
+              advanceOneStep();
+            }
+          } else if (autoCycle) {
+            autoHoldTimer += dt;
+            if (autoHoldTimer >= AUTO_CYCLE_HOLD_MS) {
+              const idx = AUTO_CYCLE_SEQ.indexOf(currentCn);
+              const nextCn = AUTO_CYCLE_SEQ[(idx + 1) % AUTO_CYCLE_SEQ.length];
+              resetSimulation(nextCn);
+            }
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // ==========================================
+      // 7. Event Listeners
+      // ==========================================
+      cnButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          resetSimulation(parseInt(btn.dataset.cn, 10));
+        });
+      });
+
+      btnPlay.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        btnPlay.textContent = isPlaying ? 'Pause / 一時停止' : 'Play / 再生';
+        if (isPlaying && currentStep >= currentCn && !autoCycle) {
+          resetSimulation(currentCn);
+        }
+      });
+
+      btnStep.addEventListener('click', () => {
+        isPlaying = false;
+        btnPlay.textContent = 'Play / 再生';
+        if (currentStep >= currentCn) {
+          resetSimulation(currentCn);
+        }
+        advanceOneStep();
+      });
+
+      btnReset.addEventListener('click', () => {
+        resetSimulation(currentCn);
+      });
+
+      speedSlider.addEventListener('input', () => {
+        stepIntervalMs = 840 - parseInt(speedSlider.value, 10);
+        speedLabel.textContent = `${stepIntervalMs} ms`;
+      });
+
+      toggleAutoCycle.addEventListener('change', () => {
+        autoCycle = toggleAutoCycle.checked;
+        autoHoldTimer = 0;
+        if (autoCycle && currentStep >= currentCn && !isPlaying) {
+          isPlaying = true;
+          btnPlay.textContent = 'Pause / 一時停止';
+        }
+      });
+
+      window.addEventListener('resize', renderAll);
+
+      // Initialize
+      speedLabel.textContent = `${stepIntervalMs} ms`;
+      speedSlider.value = 840 - stepIntervalMs;
+
+      window.addEventListener('load', () => {
+        resetSimulation(8);
+        advanceOneStep();
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
